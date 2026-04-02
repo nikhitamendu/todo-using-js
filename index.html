@@ -1,59 +1,303 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Tasks</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <style>
+    body { background: #f0f2f5; min-height: 100vh; }
+
+    .app-card {
+      border-radius: 20px;
+      border: none;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    }
+
+    .app-header {
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      border-radius: 20px 20px 0 0;
+      padding: 2rem 1.5rem 1.5rem;
+      color: #fff;
+    }
+    .app-header h1 { font-size: 1.6rem; font-weight: 700; margin: 0; }
+    .app-header p  { font-size: 0.85rem; opacity: 0.8; margin: 4px 0 0; }
+
+    .task-item {
+      border: 1px solid #e9ecef;
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      animation: fadeUp .2s ease;
+      transition: box-shadow .15s;
+    }
+    .task-item:hover { box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+    .task-item.done .task-text {
+      text-decoration: line-through;
+      color: #adb5bd;
+    }
+
+    .check-circle {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      border: 2px solid #dee2e6;
+      background: none;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .15s;
+      padding: 0;
+    }
+    .check-circle.checked { background: #198754; border-color: #198754; }
+    .check-circle.checked::after {
+      content: '';
+      display: block;
+      width: 10px; height: 6px;
+      border-left: 2px solid #fff;
+      border-bottom: 2px solid #fff;
+      transform: rotate(-45deg) translateY(-1px);
+    }
+
+    .task-text { flex: 1; font-size: 15px; word-break: break-word; }
+
+    .del-btn {
+      border: none; background: none; color: #adb5bd;
+      border-radius: 8px; width: 30px; height: 30px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background .12s, color .12s;
+      flex-shrink: 0; font-size: 15px;
+    }
+    .del-btn:hover { background: #fff0f0; color: #dc3545; }
+
+    .badge-num {
+      font-size: 11px; color: #adb5bd;
+      min-width: 24px; text-align: right;
+    }
+
+    .empty-state { text-align: center; padding: 3rem 1rem; color: #adb5bd; }
+    .empty-state i { font-size: 3rem; margin-bottom: .75rem; display: block; }
+
+    .progress { height: 6px; border-radius: 99px; }
+
+    .add-btn {
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      border: none; color: #fff; border-radius: 10px;
+      padding: 0 20px; height: 44px; font-weight: 600;
+      white-space: nowrap; transition: opacity .15s, transform .1s;
+    }
+    .add-btn:hover  { opacity: .9; color: #fff; }
+    .add-btn:active { transform: scale(.97); color: #fff; }
+
+    .task-input {
+      height: 44px; border-radius: 10px;
+      border: 1.5px solid #dee2e6; font-size: 15px;
+    }
+    .task-input:focus {
+      border-color: #7c3aed;
+      box-shadow: 0 0 0 3px rgba(124,58,237,.12);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
 </head>
+<body class="py-4 py-md-5">
 
-<body>
-    <div>
-        <input type="text" placeholder="Enter a task" id="task" />
-        <button onclick="addTask()">Add Task</button>
+<div class="container">
+  <div class="row justify-content-center">
+    <div class="col-12 col-sm-10 col-md-8 col-lg-6">
+
+      <div class="card app-card overflow-hidden">
+
+        <!-- Header -->
+        <div class="app-header">
+          <h1><i class="bi bi-check2-square me-2"></i>My Tasks</h1>
+          <p>Stay organised and get things done</p>
+          <div class="mt-3">
+            <div class="d-flex justify-content-between mb-1">
+              <small id="progress-label" class="opacity-75">0 of 0 done</small>
+              <small id="progress-pct" class="opacity-75">0%</small>
+            </div>
+            <div class="progress bg-white bg-opacity-25">
+              <div id="progress-bar" class="progress-bar bg-white" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Body -->
+        <div class="card-body p-3 p-md-4">
+
+          <!-- Toast -->
+          <div id="toast-area"></div>
+
+          <!-- Input -->
+          <div class="input-group mb-3 gap-2">
+            <input type="text" class="form-control task-input" placeholder="Add a new task..." id="task" autocomplete="off"/>
+            <button class="btn add-btn" onclick="addTask()">
+              <i class="bi bi-plus-lg me-1"></i>Add
+            </button>
+          </div>
+
+          <!-- Filter tabs -->
+          <ul class="nav nav-pills nav-fill mb-3" id="filter-tabs">
+            <li class="nav-item">
+              <button class="nav-link active py-1" onclick="setFilter('all',this)">All</button>
+            </li>
+            <li class="nav-item">
+              <button class="nav-link py-1" onclick="setFilter('active',this)">Active</button>
+            </li>
+            <li class="nav-item">
+              <button class="nav-link py-1" onclick="setFilter('done',this)">Done</button>
+            </li>
+          </ul>
+
+          <!-- Tasks -->
+          <ul class="list-unstyled d-flex flex-column gap-2 mb-0" id="tasksList"></ul>
+
+          <!-- Footer -->
+          <div id="footer" class="d-none mt-3 d-flex justify-content-between align-items-center">
+            <small class="text-muted" id="footer-count"></small>
+            <button class="btn btn-sm btn-outline-danger" onclick="clearDone()">
+              <i class="bi bi-trash me-1"></i>Clear done
+            </button>
+          </div>
+
+        </div>
+      </div>
+
     </div>
-    <ul id="tasksList"></ul>
-    <script>
-        onload = function () {
-            loadTasks()
-        }
-        function addTask() {
-            let taskField = document.getElementById("task")
-            if (taskField.value == "") {
-                alert("Enter a task")
-                return false
-            }
-            let existingTasks = getTasksFromStorage()
-            existingTasks.push(taskField.value)
-            console.log(existingTasks)
-            localStorage.setItem("tasks", JSON.stringify(existingTasks))
-            taskField.value = ""
-            loadTasks()
+  </div>
+</div>
 
-        }
-        function getTasksFromStorage() {
-            const tasks = localStorage.getItem("tasks")
-            return tasks ? JSON.parse(tasks) : []
-        }
-        function loadTasks() {
-            let tasksList = document.getElementById("tasksList")
-            tasksList.innerHTML = ""  //old vi teesesi kothavi display cheyadaniki console lo
-            let existingTasks = getTasksFromStorage()
-            existingTasks.forEach(function (i, index) {
-                // console.log(i,index)
-                let li = document.createElement("li")
-                li.innerHTML = `${i} <button onclick="deleteTask(${index})">Delete</button>`
-                tasksList.appendChild(li)
-            })
-        }
-        function deleteTask(id) {
-            console.log(id)
-            let existingTasks = getTasksFromStorage()
-            existingTasks.splice(id, 1)
-            localStorage.setItem("tasks", JSON.stringify(existingTasks))
-            loadTasks()
-        }
-    </script>
+<script>
+  let currentFilter = 'all';
+
+  const taskInput  = document.getElementById("task");
+  const toastArea  = document.getElementById("toast-area");
+
+  window.onload = loadTasks;
+  taskInput.addEventListener("keydown", e => { if (e.key === "Enter") addTask(); });
+
+  function showToast(msg, type = "danger") {
+    const icons = { danger: "bi-exclamation-circle", success: "bi-check-circle" };
+    const t = document.createElement("div");
+    t.className = `alert alert-${type} d-flex align-items-center gap-2 py-2 px-3 mb-3`;
+    t.style.fontSize = "14px";
+    t.innerHTML = `<i class="bi ${icons[type] || icons.danger}"></i>${msg}`;
+    toastArea.innerHTML = "";
+    toastArea.appendChild(t);
+    setTimeout(() => t.remove(), 2500);
+  }
+
+  function getTasksFromStorage() {
+    const t = localStorage.getItem("tasks");
+    return t ? JSON.parse(t) : [];
+  }
+
+  function saveTasks(tasks) {
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+  }
+
+  function addTask() {
+    const val = taskInput.value.trim();
+    if (!val) { showToast("Please enter a task first."); return; }
+    const tasks = getTasksFromStorage();
+    tasks.unshift({ text: val, done: false });
+    saveTasks(tasks);
+    taskInput.value = "";
+    loadTasks();
+    showToast("Task added!", "success");
+  }
+
+  function toggleTask(index) {
+    const tasks = getTasksFromStorage();
+    tasks[index].done = !tasks[index].done;
+    saveTasks(tasks);
+    loadTasks();
+  }
+
+  function deleteTask(index) {
+    const tasks = getTasksFromStorage();
+    tasks.splice(index, 1);
+    saveTasks(tasks);
+    loadTasks();
+  }
+
+  function clearDone() {
+    const tasks = getTasksFromStorage().filter(t => !t.done);
+    saveTasks(tasks);
+    loadTasks();
+  }
+
+  function setFilter(f, btn) {
+    currentFilter = f;
+    document.querySelectorAll("#filter-tabs .nav-link").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    loadTasks();
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  function loadTasks() {
+    const list  = document.getElementById("tasksList");
+    const footer = document.getElementById("footer");
+    const footerCount = document.getElementById("footer-count");
+    list.innerHTML = "";
+
+    const all   = getTasksFromStorage();
+    const done  = all.filter(t => t.done).length;
+    const pct   = all.length ? Math.round(done / all.length * 100) : 0;
+
+    document.getElementById("progress-label").textContent = `${done} of ${all.length} done`;
+    document.getElementById("progress-pct").textContent   = `${pct}%`;
+    document.getElementById("progress-bar").style.width   = pct + "%";
+
+    const filtered = all.filter(t => {
+      if (currentFilter === "active") return !t.done;
+      if (currentFilter === "done")   return  t.done;
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      const msgs = {
+        all:    ["bi-clipboard", "No tasks yet — add one above!"],
+        active: ["bi-moon-stars", "Nothing left to do. Great work!"],
+        done:   ["bi-hourglass", "No completed tasks yet."],
+      };
+      const [icon, msg] = msgs[currentFilter];
+      list.innerHTML = `<div class="empty-state"><i class="bi ${icon}"></i><p>${msg}</p></div>`;
+      footer.classList.add("d-none");
+      return;
+    }
+
+    const hasDone = all.some(t => t.done);
+    if (hasDone) {
+      footer.classList.remove("d-none");
+      footerCount.textContent = `${all.length - done} active task${all.length - done !== 1 ? 's' : ''} remaining`;
+    } else {
+      footer.classList.add("d-none");
+    }
+
+    filtered.forEach((task, fi) => {
+      const realIndex = all.indexOf(task);
+      const li = document.createElement("li");
+      li.className = "task-item" + (task.done ? " done" : "");
+      li.innerHTML = `
+        <button class="check-circle ${task.done ? 'checked' : ''}" onclick="toggleTask(${realIndex})" title="${task.done ? 'Mark undone' : 'Mark done'}"></button>
+        <span class="task-text ${task.done ? 'text-muted' : ''}">${escapeHtml(task.text)}</span>
+        <span class="badge-num">#${all.length - realIndex}</span>
+        <button class="del-btn" onclick="deleteTask(${realIndex})" title="Delete"><i class="bi bi-x-lg"></i></button>`;
+      list.appendChild(li);
+    });
+  }
+</script>
 </body>
-
 </html>
